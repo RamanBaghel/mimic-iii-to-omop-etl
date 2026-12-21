@@ -2,33 +2,46 @@
 
 ## Project Overview
 
-This project focuses on transforming clinical data from MIMIC-III into the Observational Medical Outcomes Partnership (OMOP) Common Data Model using SQL-based ETL workflows in Google BigQuery.
+This project implements a SQL-based Extract, Transform, and Load (ETL) workflow to transform clinical diagnosis data from MIMIC-III into the OMOP Common Data Model (CDM) using Google BigQuery.
 
-The objective is to support healthcare data interoperability, clinical data standardization and observational medical research.
+The objective is to improve clinical data standardization, healthcare interoperability, and usability for observational research.
 
-## Tech Stack
+The current implementation focuses on the `condition_occurrence` table.
+
+## Technologies Used
 
 - Google Cloud Platform (GCP)
 - Google BigQuery
 - GoogleSQL
-- MIMIC-III
-- OMOP CDM
+- MIMIC-III Demo Dataset
+- OMOP Common Data Model
 - ICD-9-CM
 - SNOMED CT
 
-## ETL Workflow
+## ETL Architecture
 
-1. Extract diagnosis records from the MIMIC-III source dataset.
-2. Perform source-to-target structural mapping.
-3. Join diagnosis records with hospital admission data.
-4. Identify ICD-9-CM source concepts.
-5. Map source concepts to standard OMOP condition concepts using vocabulary relationships.
-6. Generate surrogate keys for condition occurrence records.
-7. Evaluate vocabulary mapping coverage and record counts.
+```mermaid
+flowchart TD
+    A[MIMIC-III Source Data] --> B[Data Extraction]
+    B --> C[Structural Mapping]
+    C --> D[Standard Vocabulary Mapping]
+    D --> E[Condition Occurrence Transformation]
+    E --> F[Data Quality Validation]
+    F -.-> G[OMOP Data Loading - Planned]
+```
+
+## Source Tables
+
+| Table | Description |
+|---|---|
+| DIAGNOSES_ICD | Patient diagnosis records |
+| ADMISSIONS | Hospital admission information |
+| CONCEPT | Clinical vocabulary concepts |
+| CONCEPT_RELATIONSHIP | Relationships between clinical concepts |
 
 ## Source-to-Target Mapping
 
-| MIMIC-III | OMOP CDM |
+| MIMIC-III Source | OMOP Target |
 |---|---|
 | subject_id | person_id |
 | hadm_id | visit_occurrence_id |
@@ -38,11 +51,21 @@ The objective is to support healthcare data interoperability, clinical data stan
 | ICD-9-CM source concept | condition_source_concept_id |
 | Standard clinical concept | condition_concept_id |
 
+Hospital admission date is used as a proxy for the condition start date. Person and visit identifier compatibility requires further validation.
+
 ## Vocabulary Mapping
 
-Standard vocabulary mapping was implemented using the OMOP CONCEPT and CONCEPT_RELATIONSHIP tables.
+Clinical diagnosis codes are standardized using the OMOP CONCEPT and CONCEPT_RELATIONSHIP tables.
 
-The transformation identifies ICD-9-CM source concepts and maps them to valid standard concepts within the Condition domain.
+The transformation includes:
+
+- ICD-9-CM code normalization
+- Source concept identification
+- Standard concept mapping using the Maps to relationship
+- Filtering for valid standard concepts within the Condition domain
+- Handling unmapped concepts using concept ID 0
+- Supporting one-to-many vocabulary mappings
+- Generating surrogate keys
 
 ## Results
 
@@ -52,36 +75,84 @@ The transformation identifies ICD-9-CM source concepts and maps them to valid st
 | Transformed records | 1,781 |
 | Successfully mapped output records | 1,618 |
 | Unmapped output records | 163 |
-| Output-record mapping coverage | 90.85% |
+| Output-record mapping coverage | **90.85%** |
+| Unmapped percentage | 9.15% |
 
-The transformed dataset contains 20 additional records compared with the source dataset. One-to-many vocabulary mapping is a possible explanation and requires further validation.
+The transformation achieved 90.85% output-record vocabulary mapping coverage.
 
-## Data Quality Assessment
+The transformed output contains 20 additional records compared with the source dataset. One-to-many vocabulary mapping may explain this increase, although further validation is required.
 
-- Source and target record count comparison
-- Vocabulary mapping coverage
-- Identification of unmapped clinical concepts
-- Investigation of one-to-many mappings
+## Repository Structure
 
-## Current Scope and Future Improvements
+```text
+mimic-iii-to-omop-etl/
+├── sql/
+│   ├── 01_source_data_exploration.sql
+│   ├── 02_structural_mapping.sql
+│   ├── 03_vocabulary_mapping.sql
+│   ├── 04_condition_occurrence.sql
+│   └── 05_mapping_validation.sql
+├── .gitignore
+└── README.md
+```
 
-The current implementation focuses on the OMOP condition_occurrence table.
+## SQL Workflow
 
-Future improvements include:
+| Script | Purpose |
+|---|---|
+| 01_source_data_exploration.sql | Explore source data and vocabulary availability |
+| 02_structural_mapping.sql | Transform MIMIC-III fields into OMOP fields |
+| 03_vocabulary_mapping.sql | Identify standard clinical concept mappings |
+| 04_condition_occurrence.sql | Execute the complete condition transformation |
+| 05_mapping_validation.sql | Evaluate mapping coverage and data quality |
 
-- Investigating unmapped clinical concepts
-- Validating source-record preservation
-- Permanent loading into an OMOP database
-- Extending the transformation to additional OMOP tables
-- Comprehensive OMOP CDM compliance validation
+## How to Run
+
+1. Open Google BigQuery.
+2. Ensure access to the MIMIC-III demo and OMOP vocabulary datasets.
+3. Execute SQL scripts 01 through 04 in sequence.
+4. Use the CTE definitions from script 04 with each validation query in script 05.
+5. Review the transformation results and mapping coverage.
+
+## Data Quality
+
+The repository includes validation queries for:
+
+- Source and transformed record counts
+- Standard vocabulary mapping coverage
+- Unmapped clinical concepts
+- Duplicate surrogate keys
+- Missing required fields
+- One-to-many vocabulary mappings
+
+Record counts and output-record mapping coverage have been evaluated. Additional validation checks remain pending.
+
+## Future Improvements
+
+- Investigate unmapped clinical concepts
+- Validate source-record preservation
+- Validate person and visit referential integrity
+- Implement permanent data loading
+- Extend the transformation to additional OMOP tables
+- Automate ETL workflows
+- Implement comprehensive OMOP data quality checks
 
 ## Data Privacy
 
-This project uses the MIMIC-III demo dataset. The repository contains SQL scripts and documentation only and does not include patient-level data.
+This project uses the MIMIC-III demo dataset. No patient-level data, credentials, or clinical data exports are included in this repository.
 
 ## References
 
-- [MIMIC-III](https://physionet.org/content/mimiciii/)
+- [MIMIC-III Demo Dataset](https://physionet.org/content/mimiciii-demo/)
 - [OHDSI OMOP Common Data Model](https://ohdsi.github.io/CommonDataModel/)
 - [OHDSI Athena](https://athena.ohdsi.org/)
 - [Google BigQuery](https://cloud.google.com/bigquery)
+
+## Author
+
+**Raman Baghel**
+
+Healthcare Data Science | Clinical Data Engineering | Artificial Intelligence
+
+- [GitHub](https://github.com/RamanBaghel)
+- [Portfolio](https://raman-baghel-healthcare-ai.fine-lotus-5900.chatgpt.site/)
