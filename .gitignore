@@ -1,0 +1,15 @@
+# Clinical data
+data/
+datasets/
+*.csv
+*.parquet
+*.xlsx
+*.zip
+
+# Google Cloud credentials
+.env
+credentials.json
+service-account.json
+
+# macOS
+.DS_Store
